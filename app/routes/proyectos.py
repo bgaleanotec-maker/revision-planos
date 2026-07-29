@@ -1,14 +1,27 @@
+import os
+import uuid
 from datetime import datetime
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
+from flask import (Blueprint, render_template, request, redirect, url_for,
+                   flash, abort, current_app, send_from_directory)
 from flask_login import login_required, current_user
+from werkzeug.utils import secure_filename
 
 from ..extensions import db
-from ..models import Proyecto, Documento, Revision, Observacion, Evento, Setting
+from ..models import Proyecto, Documento, Revision, Observacion, Evento, Setting, Archivo
 from ..motor import (ESTADOS, CATEGORIAS_DOCUMENTOS, acciones_disponibles,
                      puede_transicionar, fecha_limite_devolucion)
 
 bp = Blueprint("proyectos", __name__, url_prefix="/proyectos")
+
+EXTENSIONES_PERMITIDAS = {"pdf", "dwg", "dxf", "png", "jpg", "jpeg", "zip",
+                          "docx", "xlsx", "kmz", "rvt", "ifc"}
+
+
+def _carpeta_uploads():
+    carpeta = os.path.join(os.path.dirname(current_app.root_path), "instance", "uploads")
+    os.makedirs(carpeta, exist_ok=True)
+    return carpeta
 
 
 def _registrar(proyecto, accion, origen="", destino="", detalle=""):
@@ -118,6 +131,47 @@ def cerrar_observacion(pid, oid):
     db.session.commit()
     flash("Observacion cerrada.", "success")
     return redirect(url_for("proyectos.detalle", pid=pid))
+
+
+@bp.route("/<int:pid>/archivo", methods=["POST"])
+@login_required
+def subir_archivo(pid):
+    p = db.session.get(Proyecto, pid) or abort(404)
+    f = request.files.get("archivo")
+    if not f or not f.filename:
+        flash("Selecciona un archivo.", "warning")
+        return redirect(url_for("proyectos.detalle", pid=pid))
+    ext = f.filename.rsplit(".", 1)[-1].lower() if "." in f.filename else ""
+    if ext not in EXTENSIONES_PERMITIDAS:
+        flash(f"Extension .{ext} no permitida. Usa: {', '.join(sorted(EXTENSIONES_PERMITIDAS))}.", "danger")
+        return redirect(url_for("proyectos.detalle", pid=pid))
+    nombre_seguro = secure_filename(f.filename) or f"archivo.{ext}"
+    guardado = f"{uuid.uuid4().hex[:10]}_{nombre_seguro}"
+    ruta = os.path.join(_carpeta_uploads(), guardado)
+    f.save(ruta)
+    a = Archivo(
+        proyecto_id=p.id,
+        revision_id=p.revision_actual.id if p.revision_actual else None,
+        nombre_original=f.filename, nombre_guardado=guardado,
+        tamano=os.path.getsize(ruta), subido_por=current_user.nombre,
+    )
+    db.session.add(a)
+    _registrar(p, "subir_archivo", p.estado, p.estado,
+               f"Archivo '{f.filename}' cargado sobre "
+               f"{p.revision_actual.etiqueta if p.revision_actual else 'el expediente'}")
+    db.session.commit()
+    flash(f"Archivo '{f.filename}' cargado al expediente.", "success")
+    return redirect(url_for("proyectos.detalle", pid=pid))
+
+
+@bp.route("/<int:pid>/archivo/<int:aid>/descargar")
+@login_required
+def descargar_archivo(pid, aid):
+    a = db.session.get(Archivo, aid) or abort(404)
+    if a.proyecto_id != pid:
+        abort(404)
+    return send_from_directory(_carpeta_uploads(), a.nombre_guardado,
+                               as_attachment=True, download_name=a.nombre_original)
 
 
 @bp.route("/<int:pid>/accion/<accion>", methods=["POST"])

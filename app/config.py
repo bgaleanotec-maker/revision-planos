@@ -12,6 +12,7 @@ class Config:
         BASE_DIR, "instance", "planos.db"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    MAX_CONTENT_LENGTH = 25 * 1024 * 1024  # 25 MB por archivo subido
     # Semilla de la API key de Gemini: solo via entorno, nunca en el codigo.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
     GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")

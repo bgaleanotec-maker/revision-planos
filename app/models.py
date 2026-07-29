@@ -135,6 +135,28 @@ class Observacion(db.Model):
     cerrado_en = db.Column(db.DateTime)
 
 
+class Archivo(db.Model):
+    """Planos y soportes cargados al expediente (PDF, DWG, imagenes, etc.)."""
+    id = db.Column(db.Integer, primary_key=True)
+    proyecto_id = db.Column(db.Integer, db.ForeignKey("proyecto.id"), nullable=False)
+    revision_id = db.Column(db.Integer, db.ForeignKey("revision.id"))
+    nombre_original = db.Column(db.String(255), nullable=False)
+    nombre_guardado = db.Column(db.String(255), nullable=False)
+    tamano = db.Column(db.Integer, default=0)
+    subido_por = db.Column(db.String(120), default="")
+    creado = db.Column(db.DateTime, default=datetime.utcnow)
+
+    proyecto = db.relationship("Proyecto", backref=db.backref(
+        "archivos", lazy=True, order_by="Archivo.creado.desc()",
+        cascade="all, delete-orphan"))
+    revision = db.relationship("Revision", backref=db.backref("archivos", lazy=True))
+
+    @property
+    def tamano_legible(self):
+        kb = (self.tamano or 0) / 1024
+        return f"{kb/1024:.1f} MB" if kb > 1024 else f"{kb:.0f} KB"
+
+
 class Evento(db.Model):
     """Bitacora de trazabilidad: cada transicion y accion relevante queda registrada."""
     id = db.Column(db.Integer, primary_key=True)

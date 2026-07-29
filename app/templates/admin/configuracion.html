@@ -45,6 +45,22 @@
 </div>
 
 <div class="card">
+    <h3><i class="fas fa-stopwatch"></i> Estimaciones por etapa (dias habiles) &mdash; alimentan el Pipeline</h3>
+    <form method="post">
+        <input type="hidden" name="seccion" value="estimaciones">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px">
+            {% for k, est in estados.items() %}
+            <div>
+                <label style="margin-top:0"><i class="fas {{ est.icono }}" style="color:{{ est.color }}"></i> {{ est.nombre }}</label>
+                <input type="number" name="est_{{ k }}" value="{{ estimaciones[k] }}" min="0" max="90">
+            </div>
+            {% endfor %}
+        </div>
+        <button class="btn" style="margin-top:14px"><i class="fas fa-floppy-disk"></i> Guardar estimaciones</button>
+    </form>
+</div>
+
+<div class="card">
     <h3><i class="fas fa-users"></i> Usuarios</h3>
     <table>
         <tr><th>Nombre</th><th>Correo</th><th>Rol</th></tr>

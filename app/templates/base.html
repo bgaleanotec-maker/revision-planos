@@ -13,6 +13,7 @@
     <div class="logo"><i class="fas fa-compass-drafting"></i> Revision<span>Planos</span></div>
     <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if request.endpoint == 'main.dashboard' }}"><i class="fas fa-gauge-high"></i> Dashboard</a>
     <a href="{{ url_for('proyectos.lista') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('proyectos') }}"><i class="fas fa-folder-open"></i> Proyectos</a>
+    <a href="{{ url_for('main.pipeline') }}" class="{{ 'active' if request.endpoint == 'main.pipeline' }}"><i class="fas fa-timeline"></i> Pipeline</a>
     <a href="{{ url_for('main.bpmn') }}" class="{{ 'active' if request.endpoint == 'main.bpmn' }}"><i class="fas fa-diagram-project"></i> Flujo BPMN 2.0</a>
     {% if current_user.rol == 'admin' %}
     <a href="{{ url_for('admin.configuracion') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin') }}"><i class="fas fa-gear"></i> Configuracion</a>

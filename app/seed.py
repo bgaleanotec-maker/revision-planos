@@ -79,6 +79,7 @@ def seed():
         nombre="Centro Logistico Norte", codigo="CLN-204",
         cliente="Inversiones CLN", responsable="Oscar Mosquera",
         disenador="Estudio DAR", estado="CERRADO",
+        creado=datetime.utcnow() - timedelta(days=36),
         codigo_oficial="CLN-204-APR",
         sellado_en=datetime.utcnow() - timedelta(days=20),
         entregado_en=datetime.utcnow() - timedelta(days=15),
@@ -95,5 +96,44 @@ def seed():
                           estado_origen="ENTREGA_CLIENTE", estado_destino="CERRADO",
                           detalle="Expediente cerrado con trazabilidad completa",
                           creado=datetime.utcnow() - timedelta(days=15)))
+
+    # Proyectos adicionales repartidos por el pipeline para la vista dinamica.
+    extras = [
+        ("Conjunto Mirador de la Sabana", "MS-310", "Urbanizadora Sabana", "EN_REVISION",
+         "Estudio Vertice", 1, [("Rotulos sin codigo de proyecto en 3 planchas", "media")]),
+        ("Bodega Industrial Occidente", "BIO-118", "Logistica Occidente S.A.", "EN_AUDITORIA",
+         "Ingenieria Delta", 3, []),
+        ("Clinica San Rafael Fase 2", "CSR-402", "Salud San Rafael", "APROBADO_SELLADO",
+         "Arquitectura Vital", 2, []),
+    ]
+    for nombre, codigo, cliente, estado, disenador, n_revs, obs_list in extras:
+        px = Proyecto(nombre=nombre, codigo=codigo, cliente=cliente,
+                      responsable="Oscar Mosquera", disenador=disenador, estado=estado,
+                      creado=datetime.utcnow() - timedelta(days=6 * n_revs))
+        if estado == "APROBADO_SELLADO":
+            px.codigo_oficial = f"{codigo}-APR"
+            px.sellado_en = datetime.utcnow() - timedelta(days=1)
+        db.session.add(px)
+        db.session.flush()
+        for cat, items in CATEGORIAS_DOCUMENTOS.items():
+            for item in items:
+                req = "cuando aplique" not in item
+                db.session.add(Documento(proyecto_id=px.id, categoria=cat, nombre=item,
+                                         requerido=req,
+                                         recibido=req and estado != "EN_REVISION"))
+        ultima = None
+        for n in range(1, n_revs + 1):
+            ultima = Revision(proyecto_id=px.id, numero=n, autor=disenador,
+                              comentario=f"Revision R{n}",
+                              fecha=datetime.utcnow() - timedelta(days=(n_revs - n) * 5))
+            db.session.add(ultima)
+        db.session.flush()
+        for texto, sev in obs_list:
+            db.session.add(Observacion(revision_id=ultima.id, texto=texto, severidad=sev))
+        db.session.add(Evento(
+            proyecto_id=px.id, usuario="Oscar Mosquera", accion="avance_flujo",
+            estado_origen="", estado_destino=estado,
+            detalle=f"Proyecto en {estado} (datos demo)",
+            creado=datetime.utcnow() - timedelta(days=2)))
 
     db.session.commit()

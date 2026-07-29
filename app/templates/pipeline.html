@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Pipeline{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="badge">Flujo dinamico · Tiempos y estimaciones</div>
+    <h1>Pipeline del Proceso</h1>
+    <p>Cada columna es una etapa del flujo BPMN. Las tarjetas muestran dias en la etapa vs. el estimado, el restante proyectado y la fecha estimada de entrega (ETA, en dias habiles).</p>
+</div>
+
+<div class="kpi-bar" style="grid-template-columns: repeat(4, 1fr)">
+    <div class="kpi"><div class="number">{{ metricas.activos }}</div><div class="label">Proyectos en curso</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#10b981">{{ metricas.ciclo_prom }}</div><div class="label">Ciclo real prom. (dias)</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#06b6d4">{{ metricas.est_total }}</div><div class="label">Ciclo estimado (dias hab.)</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:{{ '#ef4444' if metricas.atrasados else '#10b981' }}">{{ metricas.atrasados }}</div><div class="label">Etapas atrasadas</div></div>
+</div>
+
+<div class="pipeline-board">
+    {% for col in columnas %}
+    <div class="pipe-col {{ 'has-items' if col.tarjetas }}">
+        <div class="pipe-head" style="border-top: 3px solid {{ col.est.color }}">
+            <div style="display:flex; align-items:center; gap:8px">
+                <i class="fas {{ col.est.icono }}" style="color:{{ col.est.color }}"></i>
+                <span class="pipe-title">{{ col.est.nombre }}</span>
+            </div>
+            <div class="pipe-meta">
+                Fase {{ col.est.fase }} · est. {{ col.estimado }}d hab.
+                <span class="pipe-count" style="background:{{ col.est.color }}22; color:{{ col.est.color }}">{{ col.tarjetas | length }}</span>
+            </div>
+        </div>
+        {% for t in col.tarjetas %}
+        <a class="pipe-card {{ 'late' if t.atrasado }}" href="{{ url_for('proyectos.detalle', pid=t.p.id) }}">
+            <div class="pc-code">{{ t.p.codigo }} {% if t.p.revision_actual %}<span>· {{ t.p.revision_actual.etiqueta }}</span>{% endif %}</div>
+            <div class="pc-name">{{ t.p.nombre }}</div>
+            <div class="pc-bar"><div style="width:{{ t.progreso }}%; background:{{ col.est.color }}"></div></div>
+            <div class="pc-row">
+                <span title="Dias en esta etapa"><i class="fas fa-hourglass-half"></i> {{ t.dias }}d / {{ col.estimado }}d</span>
+                {% if t.atrasado %}<span class="pc-late"><i class="fas fa-triangle-exclamation"></i> atrasado</span>{% endif %}
+            </div>
+            {% if t.eta %}
+            <div class="pc-row" style="color:var(--muted)">
+                <span title="Dias habiles restantes estimados"><i class="fas fa-road"></i> {{ t.restante }}d hab. restantes</span>
+                <span title="Fecha estimada de entrega"><i class="fas fa-flag-checkered"></i> {{ t.eta.strftime('%d %b') }}</span>
+            </div>
+            {% endif %}
+            {% if t.p.observaciones_abiertas %}
+            <div class="pc-row" style="color:var(--yellow)"><span><i class="fas fa-circle-exclamation"></i> {{ t.p.observaciones_abiertas | length }} obs. abiertas</span></div>
+            {% endif %}
+        </a>
+        {% else %}
+        <div class="pipe-empty">—</div>
+        {% endfor %}
+    </div>
+    {% endfor %}
+</div>
+<p style="font-size:11px; color:var(--muted); margin-top:14px"><i class="fas fa-circle-info"></i>
+Las estimaciones por etapa se configuran en Configuracion (solo admin). El ETA asume camino feliz desde la etapa actual; los bucles de correccion suman su propio plazo.</p>
+{% endblock %}

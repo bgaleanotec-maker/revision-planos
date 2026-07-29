@@ -77,6 +77,34 @@
     {% endif %}
 </div>
 
+<!-- ARCHIVOS DEL EXPEDIENTE -->
+<div class="card">
+    <h3><i class="fas fa-file-arrow-up"></i> Planos y soportes del expediente</h3>
+    <form method="post" action="{{ url_for('proyectos.subir_archivo', pid=p.id) }}" enctype="multipart/form-data" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px">
+        <input type="file" name="archivo" required style="max-width:340px"
+               accept=".pdf,.dwg,.dxf,.png,.jpg,.jpeg,.zip,.docx,.xlsx,.kmz,.rvt,.ifc">
+        <button class="btn"><i class="fas fa-upload"></i> Cargar sobre {{ p.revision_actual.etiqueta if p.revision_actual else 'el expediente' }}</button>
+        <span style="font-size:10px; color:var(--muted)">PDF, DWG, DXF, imagenes, ZIP, Office, KMZ, RVT, IFC · max 25 MB</span>
+    </form>
+    {% if p.archivos %}
+    <table>
+        <tr><th>Archivo</th><th>Revision</th><th>Tamano</th><th>Subido por</th><th>Fecha</th><th></th></tr>
+        {% for a in p.archivos %}
+        <tr>
+            <td><i class="fas fa-file-lines" style="color:var(--cyan)"></i> {{ a.nombre_original }}</td>
+            <td>{{ a.revision.etiqueta if a.revision else '—' }}</td>
+            <td style="color:var(--muted)">{{ a.tamano_legible }}</td>
+            <td style="color:var(--muted)">{{ a.subido_por }}</td>
+            <td style="color:var(--muted)">{{ a.creado.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td><a class="btn small secondary" href="{{ url_for('proyectos.descargar_archivo', pid=p.id, aid=a.id) }}"><i class="fas fa-download"></i> Descargar</a></td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p style="color:var(--muted); font-size:12px">Aun no hay archivos. Carga aqui los planos del proyecto (el cliente puede usar los suyos propios).</p>
+    {% endif %}
+</div>
+
 <div class="grid-2">
     <!-- OBSERVACIONES -->
     <div class="card">

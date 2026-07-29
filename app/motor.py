@@ -203,6 +203,35 @@ CATEGORIAS_DOCUMENTOS = {
 }
 
 
+# Duracion estimada por estado en dias habiles (parametrizable en Configuracion).
+ESTIMACIONES_DEFAULT = {
+    "RECEPCION": 1,
+    "EN_REVISION": 3,
+    "EN_CORRECCION": 7,
+    "VALIDACION_TECNICA": 2,
+    "APROBACION_C4C": 1,
+    "APROBADO_SELLADO": 1,
+    "EN_AUDITORIA": 3,
+    "CORRECCION_AUDITORIA": 2,
+    "ENTREGA_CLIENTE": 1,
+    "CERRADO": 0,
+}
+
+
+def estimacion_restante(estado_actual, estimaciones):
+    """Dias habiles estimados desde el estado actual hasta el cierre (camino feliz)."""
+    orden_actual = ESTADOS[estado_actual]["orden"]
+    return sum(
+        int(estimaciones.get(k, ESTIMACIONES_DEFAULT[k]))
+        for k, e in ESTADOS.items()
+        if e["orden"] >= orden_actual and k != "CERRADO"
+        and k not in ("EN_CORRECCION", "CORRECCION_AUDITORIA")  # bucles: solo si estas dentro
+    ) + (
+        int(estimaciones.get(estado_actual, ESTIMACIONES_DEFAULT[estado_actual]))
+        if estado_actual in ("EN_CORRECCION", "CORRECCION_AUDITORIA") else 0
+    )
+
+
 def acciones_disponibles(estado, rol):
     """Acciones que un rol puede ejecutar desde un estado."""
     out = []

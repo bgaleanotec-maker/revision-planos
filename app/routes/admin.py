@@ -6,6 +6,7 @@ from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import Setting, User, ROLES
 from ..gemini import probar_key
+from ..motor import ESTADOS, ESTIMACIONES_DEFAULT
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -47,6 +48,12 @@ def configuracion():
                 flash(f"Plazo de devolucion: {plazo} dias habiles.", "success")
             else:
                 flash("El plazo debe ser un entero entre 1 y 60.", "danger")
+        elif seccion == "estimaciones":
+            for k in ESTIMACIONES_DEFAULT:
+                v = request.form.get(f"est_{k}", "").strip()
+                if v.isdigit() and 0 <= int(v) <= 90:
+                    Setting.set(f"est_{k}", v)
+            flash("Estimaciones por etapa actualizadas.", "success")
         db.session.commit()
         return redirect(url_for("admin.configuracion"))
 
@@ -56,6 +63,9 @@ def configuracion():
         gemini_key_mask=_mask(key),
         gemini_model=Setting.get("gemini_model", "gemini-2.0-flash"),
         plazo=Setting.get("plazo_devolucion_dias", "7"),
+        estimaciones={k: Setting.get(f"est_{k}", str(v))
+                      for k, v in ESTIMACIONES_DEFAULT.items()},
+        estados=ESTADOS,
         usuarios=User.query.order_by(User.id).all(),
         roles=ROLES,
     )

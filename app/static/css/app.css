@@ -205,6 +205,24 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .tooltip p { color: var(--muted); font-size: 11px; line-height: 1.5; }
 .tooltip .ans-info { color: var(--yellow); font-weight: 700; font-size: 11px; margin-top: 6px; }
 
+/* PIPELINE */
+.pipeline-board { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 14px; animation: fadeUp .8s ease; }
+.pipe-col { min-width: 218px; width: 218px; flex-shrink: 0; background: var(--glass); border: 1px solid var(--border); border-radius: 14px; padding: 0 10px 10px; }
+.pipe-head { padding: 12px 6px 8px; border-bottom: 1px solid var(--border); margin-bottom: 10px; border-radius: 4px 4px 0 0; }
+.pipe-title { font-size: 11px; font-weight: 800; }
+.pipe-meta { font-size: 9.5px; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.pipe-count { font-size: 10px; font-weight: 800; min-width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
+.pipe-card { display: block; text-decoration: none; color: var(--text); background: rgba(10,14,26,0.6); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; transition: all .2s; }
+.pipe-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 6px 20px rgba(59,130,246,0.2); }
+.pipe-card.late { border-color: rgba(239,68,68,0.5); }
+.pc-code { font-size: 9px; font-weight: 800; letter-spacing: 1px; color: var(--muted); }
+.pc-name { font-size: 12px; font-weight: 700; margin: 2px 0 8px; }
+.pc-bar { height: 4px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; margin-bottom: 8px; }
+.pc-bar div { height: 100%; border-radius: 999px; }
+.pc-row { display: flex; justify-content: space-between; align-items: center; font-size: 10px; margin-top: 3px; }
+.pc-late { color: var(--red); font-weight: 800; }
+.pipe-empty { text-align: center; color: var(--border); font-size: 18px; padding: 16px 0; }
+
 /* Carta IA */
 .carta { background: #fdfdfc; color: #1e293b; border-radius: 14px; padding: 44px 50px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; box-shadow: 0 10px 40px rgba(0,0,0,0.5); max-width: 850px; margin: 0 auto; }
 @media print {
