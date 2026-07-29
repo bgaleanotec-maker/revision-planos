@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}{{ p.codigo }} · {{ p.nombre }}{% endblock %}
+{% block content %}
+{% set e = estados[p.estado] %}
+<div class="page-header">
+    <div class="badge">Expediente · {{ p.codigo }}{% if p.codigo_oficial %} · Oficial {{ p.codigo_oficial }}{% endif %}</div>
+    <h1>{{ p.nombre }}</h1>
+    <p>
+        Cliente: <b style="color:var(--text)">{{ p.cliente or '—' }}</b> ·
+        Responsable: <b style="color:var(--text)">{{ p.responsable or '—' }}</b> ·
+        Disenador: <b style="color:var(--text)">{{ p.disenador or '—' }}</b>
+    </p>
+</div>
+
+<!-- STEPPER DE ESTADO -->
+<div class="card">
+    <h3><i class="fas fa-route"></i> Posicion en el flujo &mdash;
+        <span class="pill" style="color:{{ e.color }}; border-color:{{ e.color }}55; background:{{ e.color }}18">
+            <i class="fas {{ e.icono }}"></i> {{ e.nombre }}
+        </span>
+        {% if p.fecha_limite %}
+        <span class="pill" style="color:{{ '#ef4444' if p.vencido else '#f59e0b' }}; border-color:currentColor; background:transparent; margin-left:8px">
+            <i class="fas fa-clock"></i> Limite correccion: {{ p.fecha_limite }} {% if p.vencido %}(VENCIDO){% endif %}
+        </span>
+        {% endif %}
+    </h3>
+    <div class="stepper">
+        {% for key, est in estados.items() %}
+        <div class="step {{ 'current' if key == p.estado else ('done' if est.orden < e.orden else '') }}" title="{{ est.descripcion }}">
+            <i class="fas {{ est.icono }}"></i>{{ est.nombre }}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- ACCIONES DEL FLUJO -->
+{% if acciones %}
+<div class="card">
+    <h3><i class="fas fa-bolt"></i> Acciones disponibles para tu rol ({{ current_user.rol_nombre }})</h3>
+    <div style="display:flex; flex-wrap:wrap; gap:10px">
+        {% for a in acciones %}
+        <form method="post" action="{{ url_for('proyectos.transicion', pid=p.id, accion=a.accion) }}" style="display:inline-flex; gap:8px; align-items:center">
+            {% if a.accion == 'aprobar_c4c' %}
+            <input type="text" name="codigo_oficial" placeholder="Codigo oficial (ej. {{ p.codigo }}-APR)" style="width:220px">
+            {% endif %}
+            <button class="btn {{ 'danger' if 'rechazar' in a.accion or a.accion == 'devolver' else ('success' if 'aprobar' in a.accion or a.accion == 'cerrar' else 'secondary') }}">
+                <i class="fas fa-arrow-right"></i> {{ a.etiqueta }}
+            </button>
+            {% if a.gateway %}<span style="font-size:10px; color:var(--yellow)"><i class="fas fa-diamond"></i> {{ a.gateway }}</span>{% endif %}
+        </form>
+        {% endfor %}
+    </div>
+    <p style="font-size:11px; color:var(--muted); margin-top:10px">{{ e.descripcion }}</p>
+</div>
+{% endif %}
+
+<!-- IA GEMINI -->
+<div class="card">
+    <h3><i class="fas fa-wand-magic-sparkles"></i> Asistente IA (Gemini)</h3>
+    <div style="display:flex; flex-wrap:wrap; gap:10px">
+        <form method="post" action="{{ url_for('ia.generar_documento', pid=p.id, tipo='analisis') }}"><button class="btn secondary"><i class="fas fa-microscope"></i> Analizar observaciones</button></form>
+        <form method="post" action="{{ url_for('ia.generar_documento', pid=p.id, tipo='devolucion') }}"><button class="btn secondary"><i class="fas fa-envelope"></i> Carta de devolucion</button></form>
+        <form method="post" action="{{ url_for('ia.generar_documento', pid=p.id, tipo='aprobacion') }}"><button class="btn secondary"><i class="fas fa-file-signature"></i> Carta de aprobacion</button></form>
+        <form method="post" action="{{ url_for('ia.generar_documento', pid=p.id, tipo='resumen') }}"><button class="btn secondary"><i class="fas fa-chart-line"></i> Resumen ejecutivo</button></form>
+    </div>
+    {% if p.cartas %}
+    <table style="margin-top:14px">
+        <tr><th>Documento</th><th>Generado</th><th></th></tr>
+        {% for c in p.cartas[:6] %}
+        <tr>
+            <td><i class="fas fa-file-lines" style="color:var(--purple)"></i> {{ c.tipo | capitalize }}</td>
+            <td style="color:var(--muted)">{{ c.creado.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td><a class="btn small secondary" href="{{ url_for('ia.ver_carta', cid=c.id) }}">Ver / Imprimir</a></td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+</div>
+
+<div class="grid-2">
+    <!-- OBSERVACIONES -->
+    <div class="card">
+        <h3><i class="fas fa-circle-exclamation"></i> Observaciones y hallazgos</h3>
+        {% if current_user.rol in ('admin', 'revisor', 'auditor') and p.revision_actual %}
+        <form method="post" action="{{ url_for('proyectos.agregar_observacion', pid=p.id) }}" style="margin-bottom:14px">
+            <textarea name="texto" rows="2" required placeholder="Describe el hallazgo tecnico, normativo o documental..."></textarea>
+            <div style="display:flex; gap:10px; margin-top:8px; align-items:center">
+                <select name="severidad" style="width:130px">
+                    <option value="baja">Baja</option>
+                    <option value="media" selected>Media</option>
+                    <option value="alta">Alta</option>
+                </select>
+                <button class="btn small warning"><i class="fas fa-plus"></i> Registrar sobre {{ p.revision_actual.etiqueta }}</button>
+            </div>
+        </form>
+        {% endif %}
+        {% for r in p.revisiones | reverse %}
+            {% for o in r.observaciones %}
+            <div style="border:1px solid var(--border); border-left:3px solid {{ '#ef4444' if o.severidad=='alta' else ('#f59e0b' if o.severidad=='media' else '#10b981') }}; border-radius:10px; padding:10px 14px; margin-bottom:8px; {{ 'opacity:.5' if o.estado=='cerrada' }}">
+                <div style="font-size:12px">{{ o.texto }}</div>
+                <div style="display:flex; gap:10px; align-items:center; margin-top:6px; font-size:10px; color:var(--muted)">
+                    <span><b>{{ r.etiqueta }}</b> · {{ o.origen }} · severidad {{ o.severidad }} · {{ o.estado | upper }}</span>
+                    {% if o.estado == 'abierta' and current_user.rol in ('admin', 'revisor', 'auditor') %}
+                    <form method="post" action="{{ url_for('proyectos.cerrar_observacion', pid=p.id, oid=o.id) }}">
+                        <button class="btn small secondary"><i class="fas fa-check"></i> Cerrar</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% endfor %}
+        {% if not p.revisiones or (p.revisiones | map(attribute='observaciones') | map('length') | sum) == 0 %}
+        <p style="color:var(--muted); font-size:12px">Sin observaciones registradas.</p>
+        {% endif %}
+    </div>
+
+    <!-- CHECKLIST + REVISIONES -->
+    <div>
+        <div class="card">
+            <h3><i class="fas fa-list-check"></i> Checklist documental
+                {% if p.documentos_completos %}<span class="pill" style="color:var(--green); border-color:var(--green); margin-left:6px">Completo</span>
+                {% else %}<span class="pill" style="color:var(--yellow); border-color:var(--yellow); margin-left:6px">En tramite</span>{% endif %}
+            </h3>
+            {% for cat in ['Planimetria', 'Documentacion'] %}
+            <div style="font-size:10px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:1px; margin:10px 0 4px">{{ cat }}</div>
+            {% for d in p.documentos if d.categoria == cat %}
+            <form method="post" action="{{ url_for('proyectos.toggle_documento', pid=p.id, did=d.id) }}" style="display:flex; align-items:center; gap:8px; padding:3px 0">
+                <button class="btn small {{ 'success' if d.recibido else 'secondary' }}" style="min-width:34px; justify-content:center" title="Marcar recibido/pendiente">
+                    <i class="fas {{ 'fa-check' if d.recibido else 'fa-minus' }}"></i>
+                </button>
+                <span style="font-size:12px; {{ '' if d.recibido else 'color:var(--muted)' }}">{{ d.nombre }}{% if not d.requerido %} <i style="font-size:9px">(opcional)</i>{% endif %}</span>
+            </form>
+            {% endfor %}
+            {% endfor %}
+        </div>
+
+        <div class="card">
+            <h3><i class="fas fa-code-branch"></i> Revisiones ({{ p.revisiones | length }})</h3>
+            <table>
+                <tr><th>Rev</th><th>Fecha</th><th>Autor</th><th>Comentario</th><th>Obs</th></tr>
+                {% for r in p.revisiones | reverse %}
+                <tr>
+                    <td><b>{{ r.etiqueta }}</b></td>
+                    <td style="color:var(--muted)">{{ r.fecha.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ r.autor }}</td>
+                    <td style="color:var(--muted)">{{ r.comentario }}</td>
+                    <td>{{ r.observaciones | length }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- BITACORA -->
+<div class="card">
+    <h3><i class="fas fa-timeline"></i> Bitacora de trazabilidad</h3>
+    <div class="timeline">
+        {% for ev in p.eventos %}
+        <div class="tl-item">
+            <div class="when">{{ ev.creado.strftime('%Y-%m-%d %H:%M') }} · {{ ev.usuario }}</div>
+            <b>{{ ev.accion.replace('_', ' ') | capitalize }}</b>
+            {% if ev.estado_origen %}<span style="color:var(--muted)">({{ ev.estado_origen }} → {{ ev.estado_destino }})</span>{% endif %}
+            <div style="color:var(--muted)">{{ ev.detalle }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

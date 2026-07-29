@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="badge">Panel de Control · Embudo Documental</div>
+    <h1>Dashboard del Proceso</h1>
+    <p>Estado vivo del flujo de revision, aprobacion, auditoria y entrega de planos.</p>
+</div>
+
+<div class="kpi-bar">
+    <div class="kpi"><div class="number">{{ kpis.total }}</div><div class="label">Proyectos</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#3b82f6">{{ kpis.en_bucle }}</div><div class="label">En bucle revision</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#f59e0b">{{ kpis.en_auditoria }}</div><div class="label">En auditoria</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#10b981">{{ kpis.entregados }}</div><div class="label">Entregados</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#ef4444">{{ kpis.obs_abiertas }}</div><div class="label">Obs. abiertas</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#8b5cf6">{{ kpis.prom_rev }}</div><div class="label">Revisiones prom.</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#f97316">{{ kpis.vencidos }}</div><div class="label">Plazos vencidos</div></div>
+</div>
+
+<div class="card">
+    <h3><i class="fas fa-folder-open"></i> Proyectos recientes</h3>
+    <table>
+        <tr><th>Codigo</th><th>Proyecto</th><th>Cliente</th><th>Revision</th><th>Estado</th><th>Plazo</th><th></th></tr>
+        {% for p in proyectos %}
+        {% set e = estados[p.estado] %}
+        <tr>
+            <td><b>{{ p.codigo }}</b></td>
+            <td>{{ p.nombre }}</td>
+            <td style="color:var(--muted)">{{ p.cliente }}</td>
+            <td>{{ p.revision_actual.etiqueta if p.revision_actual else '—' }}</td>
+            <td><span class="pill" style="color:{{ e.color }}; border-color:{{ e.color }}55; background:{{ e.color }}18"><i class="fas {{ e.icono }}"></i> {{ e.nombre }}</span></td>
+            <td>
+                {% if p.fecha_limite %}
+                    <span style="color:{{ '#ef4444' if p.vencido else 'var(--muted)' }}">{{ p.fecha_limite }}{% if p.vencido %} <i class="fas fa-triangle-exclamation"></i>{% endif %}</span>
+                {% else %}—{% endif %}
+            </td>
+            <td><a class="btn small secondary" href="{{ url_for('proyectos.detalle', pid=p.id) }}">Abrir</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="color:var(--muted)">Sin proyectos aun. Crea el primero.</td></tr>
+        {% endfor %}
+    </table>
+    <div style="margin-top:16px; display:flex; gap:10px">
+        {% if current_user.rol in ('admin', 'revisor') %}
+        <a class="btn" href="{{ url_for('proyectos.nuevo') }}"><i class="fas fa-plus"></i> Nuevo proyecto</a>
+        {% endif %}
+        <a class="btn secondary" href="{{ url_for('main.bpmn') }}"><i class="fas fa-diagram-project"></i> Ver flujo BPMN 2.0</a>
+    </div>
+</div>
+{% endblock %}

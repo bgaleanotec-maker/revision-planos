@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Nuevo proyecto{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="badge">Paso 1-2 · Recepcion</div>
+    <h1>Recepcion del Proyecto</h1>
+    <p>Identifica el paquete documental y marca los documentos recibidos segun el checklist oficial de recepcion.</p>
+</div>
+
+<form method="post">
+<div class="grid-2">
+    <div class="card">
+        <h3><i class="fas fa-id-card"></i> Identificacion</h3>
+        <label>Nombre del proyecto *</label>
+        <input type="text" name="nombre" required placeholder="Torre Estacion">
+        <label>Codigo / referencia *</label>
+        <input type="text" name="codigo" required placeholder="GS-101">
+        <label>Cliente</label>
+        <input type="text" name="cliente" placeholder="Constructora ...">
+        <label>Responsable interno</label>
+        <input type="text" name="responsable" placeholder="Revisor asignado">
+        <label>Disenador / constructor</label>
+        <input type="text" name="disenador" placeholder="Quien corrige y entrega revisiones">
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-list-check"></i> Checklist documental de recepcion</h3>
+        {% for cat, items in categorias.items() %}
+        <div style="font-size:11px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:1px; margin:14px 0 6px">{{ cat }}</div>
+        {% for item in items %}
+        <label style="display:flex; align-items:center; gap:10px; text-transform:none; letter-spacing:0; font-size:13px; font-weight:500; color:var(--text); margin:6px 0">
+            <input type="checkbox" name="docs" value="{{ cat }}|{{ item }}" style="width:auto"> {{ item }}
+        </label>
+        {% endfor %}
+        {% endfor %}
+        <p style="font-size:11px; color:var(--muted); margin-top:10px">Los documentos "cuando aplique" no bloquean la aprobacion C4C. Podras actualizar el checklist despues.</p>
+    </div>
+</div>
+<button class="btn"><i class="fas fa-inbox"></i> Registrar recepcion</button>
+<a class="btn secondary" href="{{ url_for('proyectos.lista') }}">Cancelar</a>
+</form>
+{% endblock %}

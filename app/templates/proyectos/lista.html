@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Proyectos{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="badge">Expedientes</div>
+    <h1>Proyectos</h1>
+    <p>Cada proyecto es un expediente con checklist documental, revisiones versionadas, observaciones y bitacora de trazabilidad.</p>
+</div>
+
+<div class="card">
+    <table>
+        <tr><th>Codigo</th><th>Proyecto</th><th>Disenador</th><th>Responsable</th><th>Revisiones</th><th>Estado</th><th></th></tr>
+        {% for p in proyectos %}
+        {% set e = estados[p.estado] %}
+        <tr>
+            <td><b>{{ p.codigo }}</b>{% if p.codigo_oficial %}<br><span style="font-size:10px;color:var(--green)">{{ p.codigo_oficial }}</span>{% endif %}</td>
+            <td>{{ p.nombre }}</td>
+            <td style="color:var(--muted)">{{ p.disenador }}</td>
+            <td style="color:var(--muted)">{{ p.responsable }}</td>
+            <td>{{ p.revisiones | length }}</td>
+            <td><span class="pill" style="color:{{ e.color }}; border-color:{{ e.color }}55; background:{{ e.color }}18"><i class="fas {{ e.icono }}"></i> {{ e.nombre }}</span></td>
+            <td><a class="btn small secondary" href="{{ url_for('proyectos.detalle', pid=p.id) }}">Abrir</a></td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% if current_user.rol in ('admin', 'revisor') %}
+    <div style="margin-top:16px"><a class="btn" href="{{ url_for('proyectos.nuevo') }}"><i class="fas fa-plus"></i> Nuevo proyecto</a></div>
+    {% endif %}
+</div>
+{% endblock %}

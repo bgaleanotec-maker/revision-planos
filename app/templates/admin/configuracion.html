@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Configuracion{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="badge">Administracion</div>
+    <h1>Configuracion</h1>
+    <p>Parametros del proceso y credenciales de IA. Solo visible para administradores.</p>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <h3><i class="fas fa-robot"></i> API de Gemini</h3>
+        <form method="post">
+            <input type="hidden" name="seccion" value="gemini">
+            <label>API key {% if gemini_key_mask %}<span style="color:var(--green); text-transform:none">(actual: {{ gemini_key_mask }})</span>{% else %}<span style="color:var(--yellow); text-transform:none">(sin configurar — usando variable de entorno si existe)</span>{% endif %}</label>
+            <input type="password" name="gemini_api_key" placeholder="AIza... o AQ.Ab8...">
+            <label>Modelo</label>
+            <select name="gemini_model">
+                {% for m in ['gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'] %}
+                <option value="{{ m }}" {{ 'selected' if m == gemini_model }}>{{ m }}</option>
+                {% endfor %}
+            </select>
+            <p style="font-size:11px; color:var(--muted); margin-top:8px">
+                La key se valida contra Google al guardarla. Acepta keys de AI Studio (AIza...)
+                y de Vertex Express (AQ. ...). Gestiona creditos en
+                <a href="https://ai.studio/projects" target="_blank">ai.studio/projects</a>.
+            </p>
+            <button class="btn" style="margin-top:12px"><i class="fas fa-floppy-disk"></i> Guardar y probar</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-sliders"></i> Parametros del proceso</h3>
+        <form method="post">
+            <input type="hidden" name="seccion" value="parametros">
+            <label>Plazo de devolucion al constructor (dias habiles)</label>
+            <input type="number" name="plazo_devolucion_dias" value="{{ plazo }}" min="1" max="60">
+            <p style="font-size:11px; color:var(--muted); margin-top:8px">
+                El documento del proceso define 7 dias habiles parametrizables para que el
+                constructor/disenador entregue las correcciones y se agende la siguiente cita.
+            </p>
+            <button class="btn" style="margin-top:12px"><i class="fas fa-floppy-disk"></i> Guardar</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <h3><i class="fas fa-users"></i> Usuarios</h3>
+    <table>
+        <tr><th>Nombre</th><th>Correo</th><th>Rol</th></tr>
+        {% for u in usuarios %}
+        <tr><td>{{ u.nombre }}</td><td style="color:var(--muted)">{{ u.email }}</td><td><span class="pill" style="color:var(--accent); border-color:var(--accent)55; background:rgba(59,130,246,0.1)">{{ u.rol_nombre }}</span></td></tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

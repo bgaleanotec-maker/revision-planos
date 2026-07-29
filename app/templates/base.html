@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Flujo de Revision de Planos{% endblock %} | BPMN 2.0</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<nav class="topnav">
+    <div class="logo"><i class="fas fa-compass-drafting"></i> Revision<span>Planos</span></div>
+    <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if request.endpoint == 'main.dashboard' }}"><i class="fas fa-gauge-high"></i> Dashboard</a>
+    <a href="{{ url_for('proyectos.lista') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('proyectos') }}"><i class="fas fa-folder-open"></i> Proyectos</a>
+    <a href="{{ url_for('main.bpmn') }}" class="{{ 'active' if request.endpoint == 'main.bpmn' }}"><i class="fas fa-diagram-project"></i> Flujo BPMN 2.0</a>
+    {% if current_user.rol == 'admin' %}
+    <a href="{{ url_for('admin.configuracion') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin') }}"><i class="fas fa-gear"></i> Configuracion</a>
+    {% endif %}
+    <div class="spacer"></div>
+    <div class="user-chip"><i class="fas fa-user"></i> <b>{{ current_user.nombre }}</b> · {{ current_user.rol_nombre }}</div>
+    <a href="{{ url_for('auth.logout') }}" title="Cerrar sesion"><i class="fas fa-right-from-bracket"></i></a>
+</nav>
+{% endif %}
+
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">{{ msg }}</div>
+        {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+
+    <div class="footer">
+        <p><b>Flujo de Revision, Aprobacion, Auditoria y Entrega de Planos</b> — Notacion BPMN 2.0</p>
+        <p style="margin-top:4px">Trazabilidad documental de extremo a extremo · Asistido con IA (Gemini)</p>
+    </div>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

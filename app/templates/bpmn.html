@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% block title %}Flujo BPMN 2.0{% endblock %}
+{% block content %}
+<div class="page-header" style="text-align:center">
+    <div class="badge">BPMN 2.0 &mdash; Proceso Oficial</div>
+    <h1 style="font-size:38px">Flujo de Revision, Aprobacion,<br>Auditoria y Entrega de Planos</h1>
+    <p style="margin:8px auto 0">Embudo documental y tecnico: de multiples versiones y observaciones a una version final limpia, sellada, auditada y entregada. Los contadores azules muestran cuantos proyectos estan hoy en cada actividad.</p>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-bar" style="grid-template-columns: repeat(5, 1fr)">
+    <div class="kpi"><div class="number">24</div><div class="label">Pasos documentados</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#10b981">4</div><div class="label">Roles / carriles</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#f59e0b">4</div><div class="label">Gateways de decision</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#8b5cf6">{{ proyectos | length }}</div><div class="label">Proyectos en el sistema</div></div>
+    <div class="kpi"><div class="number" style="-webkit-text-fill-color:#06b6d4">7d</div><div class="label">Plazo devolucion (param.)</div></div>
+</div>
+
+<!-- FASES -->
+<div class="phase-bar">
+    <div class="phase" style="color:var(--cyan)"><span class="phase-num">I</span> Recepcion</div>
+    <div class="phase" style="color:var(--accent)"><span class="phase-num">II</span> Bucle de Revision</div>
+    <div class="phase" style="color:var(--purple)"><span class="phase-num">III</span> Validacion &amp; C4C</div>
+    <div class="phase" style="color:var(--green)"><span class="phase-num">IV</span> Aprobacion &amp; Sello</div>
+    <div class="phase" style="color:var(--yellow)"><span class="phase-num">V</span> Auditoria</div>
+    <div class="phase" style="color:var(--pink)"><span class="phase-num">VI</span> Entrega &amp; Cierre</div>
+</div>
+
+<!-- SWIMLANES -->
+<div class="bpmn-container">
+
+    <!-- LANE: REVISOR TECNICO -->
+    <div class="swimlane">
+        <div class="lane-label">
+            <div class="icon" style="background:rgba(59,130,246,0.15); color:var(--accent)"><i class="fas fa-user-gear"></i></div>
+            <div class="name">Revisor Tecnico<br>Interventoria</div>
+            <div class="sub">Recepcion, revision,<br>validacion, sello</div>
+        </div>
+        <div class="lane-content">
+            <div class="bpmn-start"><i class="fas fa-play"></i></div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-task task-field {{ 'live' if conteo.get('RECEPCION') }}" data-tip="Pasos 1-2: identificar el paquete (planimetria: plantas, isometricos, detalles, alzados, cortes; documentacion: especificaciones, memorias, manuales, disponibilidad, licencia y carta estructural cuando aplique) y organizar carpetas sin mezclar versiones.">
+                {% if conteo.get('RECEPCION') %}<div class="live-count">{{ conteo['RECEPCION'] }}</div>{% endif %}
+                <div class="task-code">P1-P2</div>
+                <div class="task-name">Recepcion y organizacion documental</div>
+                <div class="task-ans">Checklist de cargue</div>
+            </div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-task task-request {{ 'live' if conteo.get('EN_REVISION') }}" data-tip="Pasos 3-5 y 9-10: revisar los documentos, comparar contra la revision anterior y registrar hallazgos tecnicos, normativos y documentales. Bucle ciclico: Torre Estacion requirio ~23 revisiones.">
+                {% if conteo.get('EN_REVISION') %}<div class="live-count">{{ conteo['EN_REVISION'] }}</div>{% endif %}
+                <div class="task-code">P3-P5</div>
+                <div class="task-name">Revision y registro de observaciones</div>
+                <div class="task-ans">Bucle ciclico</div>
+            </div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-gateway" data-tip-gw="Gateway 1: Tiene observaciones? SI: registrar y devolver al constructor. NO: avanzar a validacion tecnica."><span>?</span></div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-task task-approval {{ 'live' if conteo.get('VALIDACION_TECNICA') }}" data-tip="Paso 11: validacion interna tecnica final presencial. Confirma norma aplicable, coherencia documental y formato. Si no cumple, vuelve a correccion." data-ans="Sesion presencial">
+                {% if conteo.get('VALIDACION_TECNICA') %}<div class="live-count">{{ conteo['VALIDACION_TECNICA'] }}</div>{% endif %}
+                <div class="task-code">P11</div>
+                <div class="task-name">Validacion tecnica final</div>
+                <div class="task-ans">Gate presencial</div>
+            </div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-task task-exec {{ 'live' if conteo.get('APROBACION_C4C') }}" data-tip="Paso 12: cargue y aprobacion en el sistema C4C. Con checklist incompleto queda 'en tramite'; completo pasa a aprobado. Pendiente: evaluar cargue masivo.">
+                {% if conteo.get('APROBACION_C4C') %}<div class="live-count">{{ conteo['APROBACION_C4C'] }}</div>{% endif %}
+                <div class="task-code">P12</div>
+                <div class="task-name">Aprobacion en sistema C4C</div>
+                <div class="task-ans">Check documental</div>
+            </div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-task task-field {{ 'live' if conteo.get('APROBADO_SELLADO') }}" data-tip="Pasos 13-17: limpieza del plano (retirar marcas internas), aplicacion del sello oficial, carta de aprobacion, guardado con codigo oficial, conservacion de versiones historicas y organizacion de la carpeta final.">
+                {% if conteo.get('APROBADO_SELLADO') %}<div class="live-count">{{ conteo['APROBADO_SELLADO'] }}</div>{% endif %}
+                <div class="task-code">P13-P17</div>
+                <div class="task-name">Aprobacion y sello + codigo oficial</div>
+                <div class="task-ans">Carta IA + PDF</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LANE: CONSTRUCTOR / DISENADOR -->
+    <div class="swimlane">
+        <div class="lane-label">
+            <div class="icon" style="background:rgba(249,115,22,0.15); color:var(--orange)"><i class="fas fa-hard-hat"></i></div>
+            <div class="name">Constructor<br>Disenador</div>
+            <div class="sub">Corrige y entrega<br>nuevas revisiones</div>
+        </div>
+        <div class="lane-content">
+            <div class="bpmn-task task-approval {{ 'live' if conteo.get('EN_CORRECCION') }}" data-tip="Paso 6: devolucion con observaciones registradas, plazo parametrizable (7 dias habiles por defecto) y agendamiento de la siguiente cita de revision." data-ans="ANS: 7 dias habiles parametrizable">
+                {% if conteo.get('EN_CORRECCION') %}<div class="live-count">{{ conteo['EN_CORRECCION'] }}</div>{% endif %}
+                <div class="task-code">P6</div>
+                <div class="task-name">Recibir devolucion y observaciones</div>
+                <div class="task-ans">ANS 7 dias hab.</div>
+            </div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-task task-field" data-tip="Paso 7: corregir informacion tecnica, formatos, convenciones, escalas, codigos y requisitos normativos segun las observaciones registradas.">
+                <div class="task-code">P7</div>
+                <div class="task-name">Corregir el plano</div>
+            </div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-task task-request" data-tip="Paso 8: generar nueva revision diferenciada (numero, fecha, archivo, estado) conservando la version anterior como evidencia historica. Regresa al carril del revisor (bucle 5-6).">
+                <div class="task-code">P8</div>
+                <div class="task-name">Generar nueva revision (Rn+1)</div>
+                <div class="task-ans">Regresa al bucle</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LANE: AUDITORIA -->
+    <div class="swimlane">
+        <div class="lane-label">
+            <div class="icon" style="background:rgba(245,158,11,0.15); color:var(--yellow)"><i class="fas fa-shield-halved"></i></div>
+            <div class="name">Auditoria</div>
+            <div class="sub">Control de calidad<br>previo a entrega</div>
+        </div>
+        <div class="lane-content">
+            <div class="bpmn-task task-exec {{ 'live' if conteo.get('EN_AUDITORIA') }}" data-tip="Pasos 18-19: preparar el paquete (plano final, soportes, evidencias, sellos, codigos) y enviarlo a auditoria conservando evidencia del envio.">
+                {% if conteo.get('EN_AUDITORIA') %}<div class="live-count">{{ conteo['EN_AUDITORIA'] }}</div>{% endif %}
+                <div class="task-code">P18-P19</div>
+                <div class="task-name">Paquete y envio a auditoria</div>
+            </div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-task task-approval" data-tip="Paso 20: auditoria valida archivo correcto, sello, nombre/codigo, version, carpeta completa y trazabilidad. Determina si puede enviarse al cliente.">
+                <div class="task-code">P20</div>
+                <div class="task-name">Validacion de auditoria</div>
+                <div class="task-ans">Gate calidad</div>
+            </div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-gateway" data-tip-gw="Gateway 4: Auditoria aprueba? SI: enviar al cliente. NO: corregir hallazgos y reenviar a auditoria."><span>?</span></div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-task task-finance {{ 'live' if conteo.get('CORRECCION_AUDITORIA') }}" data-tip="Paso 21: corregir hallazgos (archivo incorrecto, sello faltante, nombre mal asignado, version equivocada) y reenviar el paquete a auditoria.">
+                {% if conteo.get('CORRECCION_AUDITORIA') %}<div class="live-count">{{ conteo['CORRECCION_AUDITORIA'] }}</div>{% endif %}
+                <div class="task-code">P21</div>
+                <div class="task-name">Correccion de hallazgos</div>
+                <div class="task-ans">Loop auditoria</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LANE: CLIENTE -->
+    <div class="swimlane">
+        <div class="lane-label">
+            <div class="icon" style="background:rgba(236,72,153,0.15); color:var(--pink)"><i class="fas fa-building-user"></i></div>
+            <div class="name">Cliente</div>
+            <div class="sub">Recibe el paquete<br>final aprobado</div>
+        </div>
+        <div class="lane-content">
+            <div class="bpmn-task task-approval {{ 'live' if conteo.get('ENTREGA_CLIENTE') }}" data-tip="Paso 22: confirmar el paquete final (archivos a entregar, versiones, soportes internos) sin elementos de revision pendientes.">
+                {% if conteo.get('ENTREGA_CLIENTE') %}<div class="live-count">{{ conteo['ENTREGA_CLIENTE'] }}</div>{% endif %}
+                <div class="task-code">P22</div>
+                <div class="task-name">Confirmar paquete final</div>
+            </div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-task task-finance" data-tip="Paso 23: entrega formal al cliente de los planos limpios, sellados y organizados, conservando evidencia de que el paquete coincide con el validado por auditoria.">
+                <div class="task-code">P23</div>
+                <div class="task-name">Entrega formal al cliente</div>
+                <div class="task-ans">Evidencia envio</div>
+            </div>
+            <div class="arrow"></div>
+
+            <div class="bpmn-task task-exec {{ 'live' if conteo.get('CERRADO') }}" data-tip="Paso 24: cierre documental interno con carpeta final, versiones historicas, evidencias de auditoria, fecha de entrega y responsable, disponible para futuras auditorias.">
+                {% if conteo.get('CERRADO') %}<div class="live-count">{{ conteo['CERRADO'] }}</div>{% endif %}
+                <div class="task-code">P24</div>
+                <div class="task-name">Cierre documental interno</div>
+                <div class="task-ans">Trazabilidad total</div>
+            </div>
+            <div class="arrow"></div>
+            <div class="bpmn-end"><i class="fas fa-stop"></i></div>
+        </div>
+    </div>
+</div>
+
+<!-- LEYENDA -->
+<div style="display:flex; justify-content:center; gap:22px; margin-top:26px; flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:8px;font-size:11px"><div style="width:15px;height:15px;border-radius:4px;background:rgba(16,185,129,0.2);border:1.5px solid rgba(16,185,129,0.4)"></div><span style="color:var(--muted)">Operacion documental</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:11px"><div style="width:15px;height:15px;border-radius:4px;background:rgba(59,130,246,0.2);border:1.5px solid rgba(59,130,246,0.4)"></div><span style="color:var(--muted)">Revision / solicitud</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:11px"><div style="width:15px;height:15px;border-radius:4px;background:rgba(245,158,11,0.2);border:1.5px solid rgba(245,158,11,0.4)"></div><span style="color:var(--muted)">Gate de aprobacion</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:11px"><div style="width:15px;height:15px;border-radius:4px;background:rgba(139,92,246,0.2);border:1.5px solid rgba(139,92,246,0.4)"></div><span style="color:var(--muted)">Gestion / sistema</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:11px"><div style="width:15px;height:15px;border-radius:4px;background:rgba(236,72,153,0.2);border:1.5px solid rgba(236,72,153,0.4)"></div><span style="color:var(--muted)">Cierre / hallazgos</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:11px"><div style="width:13px;height:13px;border:2px solid var(--yellow);transform:rotate(45deg)"></div><span style="color:var(--muted)">Gateway (decision)</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:11px"><div style="width:16px;height:16px;border-radius:999px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800">n</div><span style="color:var(--muted)">Proyectos hoy en la actividad</span></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<div class="tooltip" id="tooltip">
+    <h4 id="tip-title"></h4>
+    <p id="tip-desc"></p>
+    <div class="ans-info" id="tip-ans"></div>
+</div>
+<script>
+const tooltip = document.getElementById('tooltip');
+const tipTitle = document.getElementById('tip-title');
+const tipDesc = document.getElementById('tip-desc');
+const tipAns = document.getElementById('tip-ans');
+
+function bindTip(el, getTitle, getDesc, getAns) {
+    el.addEventListener('mouseenter', () => {
+        tipTitle.textContent = getTitle();
+        tipDesc.textContent = getDesc();
+        const ans = getAns();
+        tipAns.textContent = ans || '';
+        tipAns.style.display = ans ? 'block' : 'none';
+        const rect = el.getBoundingClientRect();
+        tooltip.style.left = Math.min(rect.left, window.innerWidth - 320) + 'px';
+        tooltip.style.top = (rect.bottom + 10) + 'px';
+        tooltip.classList.add('show');
+    });
+    el.addEventListener('mouseleave', () => tooltip.classList.remove('show'));
+}
+
+document.querySelectorAll('.bpmn-task').forEach(task => {
+    if (!task.dataset.tip) return;
+    bindTip(task,
+        () => task.querySelector('.task-code').textContent + ' — ' + task.querySelector('.task-name').textContent,
+        () => task.dataset.tip,
+        () => task.dataset.ans);
+});
+document.querySelectorAll('.bpmn-gateway').forEach(gw => {
+    if (!gw.dataset.tipGw) return;
+    bindTip(gw, () => 'Gateway de decision', () => gw.dataset.tipGw, () => '');
+});
+
+// Animacion de contadores KPI
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target.querySelector('.number');
+        if (el && !el.dataset.animated) {
+            const num = parseInt(el.textContent);
+            if (!isNaN(num) && num > 0) {
+                let current = 0;
+                const step = Math.max(1, Math.ceil(num / 30));
+                const interval = setInterval(() => {
+                    current += step;
+                    if (current >= num) { current = num; clearInterval(interval); }
+                    el.textContent = current;
+                }, 30);
+            }
+            el.dataset.animated = 'true';
+        }
+    });
+}, { threshold: 0.5 });
+document.querySelectorAll('.kpi').forEach(kpi => observer.observe(kpi));
+</script>
+{% endblock %}

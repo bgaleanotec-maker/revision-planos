@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<div class="page-header no-print">
+    <div class="badge">Generado con Gemini</div>
+    <h1>{{ titulo }}</h1>
+    <p>Proyecto {{ carta.proyecto.nombre }} ({{ carta.proyecto.codigo }}) · {{ carta.creado.strftime('%Y-%m-%d %H:%M') }}</p>
+    <div style="margin-top:14px; display:flex; gap:10px">
+        <button class="btn" onclick="window.print()"><i class="fas fa-print"></i> Imprimir / PDF</button>
+        <a class="btn secondary" href="{{ url_for('proyectos.detalle', pid=carta.proyecto_id) }}"><i class="fas fa-arrow-left"></i> Volver al expediente</a>
+    </div>
+</div>
+<div class="carta">{{ carta.contenido }}</div>
+{% endblock %}
