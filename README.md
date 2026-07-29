@@ -41,6 +41,8 @@ python wsgi.py   # http://localhost:5050
 
 ## Despliegue en Render
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/bgaleanotec-maker/revision-planos)
+
 Blueprint en `render.yaml`. Variables de entorno:
 
 - `SECRET_KEY` (autogenerada)
